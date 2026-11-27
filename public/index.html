@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>COACH MATBOLY</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--gold:#e7c570}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0a;color:#ececec;font-family:'Tajawal','Segoe UI',Tahoma,Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px;background-image:radial-gradient(ellipse at 20% 0,rgba(255,255,255,.07),transparent 50%),radial-gradient(ellipse at 90% 100%,rgba(120,36,56,.25),transparent 50%)}
+.box{width:100%;max-width:380px;text-align:center;border:1px solid rgba(231,197,112,.5);border-radius:18px;padding:26px 20px;background:rgba(10,10,10,.6);box-shadow:0 6px 30px rgba(0,0,0,.6)}
+h1{direction:ltr;letter-spacing:.16em;font-size:24px;font-weight:800}h1 b{color:var(--gold)}
+.sub{direction:ltr;letter-spacing:.14em;font-weight:700;margin:6px 0 18px;color:#bbb;font-size:14px}
+p{color:#a9a9a9;font-size:14px;margin-bottom:14px}
+input{width:100%;font:inherit;font-size:20px;font-weight:800;letter-spacing:.12em;text-align:center;direction:ltr;text-transform:uppercase;padding:12px;border:1.5px solid rgba(231,197,112,.6);border-radius:12px;background:rgba(0,0,0,.4);color:#ececec}
+input:focus{outline:2px solid var(--gold);outline-offset:1px}
+button{width:100%;margin-top:12px;font:inherit;font-size:16px;font-weight:800;height:46px;border-radius:23px;border:1.5px solid var(--gold);background:linear-gradient(180deg,#f3d98d,#c79a3d);color:#1d1400;cursor:pointer}
+button:disabled{opacity:.6}
+#m{margin-top:12px;min-height:24px;font-size:14px;font-weight:700;color:#ff9a9a}
+</style></head><body>
+<div class="box">
+<h1>COACH <b>MATBOLY</b></h1><div class="sub">CALORIE · CALCULATOR</div>
+<div id="v" hidden><p>اكتب الكود اللي بعتهولك الكوتش</p>
+<input id="c" placeholder="MAT-XXXXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+<button id="b">دخول</button></div>
+<div id="m">بنتأكد من الكود...</div>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+let dev;try{dev=localStorage.getItem('mb_dev');if(!dev){dev=(crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join(''));localStorage.setItem('mb_dev',dev)}}catch(e){dev=''}
+const MSG={invalid:'الكود غلط، راجع الكود اللي بعته لك الكوتش',device:'الكود ده مستخدم على جهاز تاني. لو غيّرت موبايلك كلّم الكوتش',expired:'اشتراكك خلص. كلّم الكوتش عشان تجدد',server:'في مشكلة مؤقتة، جرّب تاني بعد شوية',net:'مفيش اتصال بالإنترنت، جرّب تاني'};
+function show(msg){$('v').hidden=false;$('m').textContent=msg||''}
+async function open(code,auto){
+  if(!dev){show('المتصفح مش بيسمح بالحفظ، افتح اللينك من متصفح عادي (مش وضع التخفي)');return}
+  $('b').disabled=true;if(!auto)$('m').textContent='بنتأكد من الكود...';
+  let r;try{const x=await fetch('/api/open',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,device:dev})});r=await x.json()}catch(e){show(MSG.net);$('b').disabled=false;return}
+  $('b').disabled=false;
+  if(!r.ok){if(r.reason==='invalid'||r.reason==='device')try{localStorage.removeItem('mb_code')}catch(e){}show(MSG[r.reason]||MSG.server);return}
+  try{localStorage.setItem('mb_code',code)}catch(e){}
+  const d=new Date(r.expiresAt).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'});
+  document.open();document.write(r.html);document.close();
+  setTimeout(()=>{const m=document.querySelector('.meta');if(m)m.textContent+=' · اشتراكك لحد '+d},50);
+}
+$('b').onclick=()=>{const c=$('c').value.trim();if(c)open(c,false)};
+$('c').onkeydown=e=>{if(e.key==='Enter')$('b').click()};
+let s=null;try{s=localStorage.getItem('mb_code')}catch(e){}
+if(s)open(s,true);else show('');
+</script></body></html>

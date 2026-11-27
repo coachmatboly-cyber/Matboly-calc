@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>أكواد العملاء</title>
+<style>
+:root{color-scheme:dark;--gold:#e7c570}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0a;color:#ececec;font-family:'Segoe UI',Tahoma,Arial,sans-serif;padding:16px;max-width:760px;margin:0 auto;line-height:1.7}
+h1{font-size:20px;color:var(--gold);margin-bottom:12px}
+.card{border:1px solid rgba(231,197,112,.45);border-radius:14px;padding:14px;margin-bottom:14px;background:rgba(255,255,255,.03)}
+label{display:block;font-size:13px;color:#bbb;margin:8px 0 3px}
+input,select{width:100%;font:inherit;font-size:16px;padding:9px;border:1px solid rgba(231,197,112,.5);border-radius:8px;background:rgba(0,0,0,.4);color:#ececec}
+button{font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:18px;border:1.5px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer;margin:6px 4px 0 0}
+button.p{background:linear-gradient(180deg,#f3d98d,#c79a3d);color:#1d1400}
+button.d{border-color:#b0566a;color:#ff8a8a}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.it{border-top:1px solid rgba(255,255,255,.1);padding:10px 0}.it:first-child{border-top:0}
+.it b{color:var(--gold)}.code{direction:ltr;display:inline-block;font-weight:800;letter-spacing:.08em}
+.st{font-size:13px;color:#bbb}.ok{color:#7ddc8a}.no{color:#ff8a8a}
+#out{white-space:pre-wrap;background:rgba(0,0,0,.4);border-radius:8px;padding:10px;margin-top:8px;font-size:14px}
+#msg{color:#ff9a9a;font-size:14px;min-height:22px}
+</style></head><body>
+<h1>🔑 أكواد عملاء Coach Matboly</h1>
+<div class="card"><label>كلمة سر الأدمن</label><input id="k" type="password" autocomplete="current-password">
+<button class="p" id="go">دخول</button><div id="msg"></div></div>
+<div id="app" hidden>
+<div class="card"><b>كود جديد</b>
+<label>اسم العميل</label><input id="n" placeholder="مثلاً: أحمد">
+<label>مدة الاشتراك</label><select id="d"><option value="30">30 يوم (شهر)</option><option value="60">60 يوم (شهرين)</option><option value="90">90 يوم (3 شهور)</option></select>
+<button class="p" id="mk">اعمل الكود</button>
+<div id="out" hidden></div><button id="cp" hidden>📋 انسخ الرسالة</button></div>
+<div class="card"><b>العملاء</b><div id="ls"></div></div>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+async function api(a,b){const r=await fetch('/api/admin/'+a,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:$('k').value,...b})});return r.json()}
+const fd=t=>new Date(t).toLocaleDateString('ar-EG',{day:'numeric',month:'short',year:'numeric'});
+async function load(){
+  const r=await api('list',{});
+  if(!r.ok){$('msg').textContent=r.reason==='auth'?'كلمة السر غلط':r.reason==='nokey'?'لسه ماعملتش ADMIN_KEY في Netlify':'في مشكلة، جرّب تاني';$('app').hidden=true;return false}
+  $('msg').textContent='';$('app').hidden=false;
+  const box=$('ls');box.textContent='';
+  if(!r.rows.length){box.textContent='لسه مفيش أكواد';return true}
+  r.rows.forEach(x=>{
+    const e=document.createElement('div');e.className='it';
+    let st,cl='st';
+    if(!x.expiresAt)st='لسه ما اتفتحش — مدته '+x.days+' يوم';
+    else if(r.now>x.expiresAt){st='خلص في '+fd(x.expiresAt);cl+=' no'}
+    else{st='شغال لحد '+fd(x.expiresAt)+' (باقي '+Math.ceil((x.expiresAt-r.now)/864e5)+' يوم)';cl+=' ok'}
+    const h=document.createElement('div');const b=document.createElement('b');b.textContent=x.name;
+    const c=document.createElement('span');c.className='code';c.textContent=' '+x.code;h.append(b,c);
+    const s=document.createElement('div');s.className=cl;s.textContent=st+(x.bound?' • متقفل على جهاز':'');
+    e.append(h,s);
+    [['reset','🔄 فك الجهاز',''],['extend','➕ جدد 30 يوم',''],['delete','🗑 احذف','d']].forEach(([a,t,k])=>{
+      const bt=document.createElement('button');bt.textContent=t;if(k)bt.className=k;
+      bt.onclick=async()=>{if(a==='delete'&&!confirm('تحذف كود '+x.name+'؟'))return;if(a==='reset'&&!confirm('تفك قفل الجهاز؟ العميل هيقدر يفتح من جهاز جديد'))return;
+        await api(a,{code:x.code,days:30});load()};
+      e.append(bt)});
+    box.append(e)});
+  return true}
+$('go').onclick=async()=>{if(await load())sessionStorage.setItem('ak',$('k').value)};
+$('mk').onclick=async()=>{
+  const r=await api('create',{name:$('n').value,days:$('d').value});
+  if(!r.ok){$('msg').textContent='في مشكلة، جرّب تاني';return}
+  const t='أهلاً '+r.name+' 👋\nده لينك حاسبة السعرات بتاعتك:\n'+location.origin+'\n\nالكود: '+r.code+'\n\nالكود شغال '+r.days+' يوم من أول مرة تفتح بيه، وعلى جهاز واحد بس 🔒';
+  $('out').textContent=t;$('out').hidden=false;$('cp').hidden=false;$('n').value='';load()};
+$('cp').onclick=()=>{navigator.clipboard.writeText($('out').textContent);$('cp').textContent='✓ اتنسخت'};
+const sk=sessionStorage.getItem('ak');if(sk){$('k').value=sk;load()}
+</script></body></html>
